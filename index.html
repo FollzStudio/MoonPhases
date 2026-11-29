@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Media pembelajaran interaktif tentang sistem Matahari–Bumi–Bulan dan fase Bulan untuk siswa kelas 6 SD (IPAS), dengan simulasi 3D.">
+<meta name="theme-color" content="#050918">
+<link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+<title>Moon Phases</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>html{color-scheme:dark}[hidden]{display:none!important}img{max-width:100%}button,input{font-family:inherit}</style>
+</head>
+<body>
+<div id="loader">
+  <div class="ld">
+    <div class="orbitAnim" aria-hidden="true">
+      <div class="ring"></div>
+      <div class="earthDot"></div>
+      <div class="sunGlow"></div>
+      <div class="arm"><div class="moonDot"></div></div>
+    </div>
+    <h1>Moon Phases</h1>
+    <p>Menyiapkan simulasi fase Bulan&hellip;</p>
+    <div class="bar"><i id="ldBar"></i></div>
+    <p id="ldStatus">Memulai&hellip;</p>
+    <ul id="ldSteps">
+      <li data-step="engine">Memeriksa dukungan WebGL</li>
+      <li data-step="three">Memuat mesin grafis 3D</li>
+      <li data-step="tex">Memuat tekstur planet &amp; Bulan</li>
+      <li data-step="model">Memuat model 3D (.glb)</li>
+      <li data-step="scene">Menyusun Matahari, Bumi, dan Bulan</li>
+      <li data-step="ui">Menyiapkan panel &amp; kontrol</li>
+      <li data-step="frame">Merender tampilan pertama</li>
+    </ul>
+    <div id="ldError" hidden>
+      <h2>Simulasi tidak dapat dimuat</h2>
+      <p id="ldErrorMsg"></p>
+      <ul id="ldErrorTips"></ul>
+      <button class="btn primary" id="ldRetry" type="button">Coba Lagi</button>
+      <button class="btn" id="ldSkip" type="button">Lanjut ke Materi (tanpa simulasi)</button>
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="19" cy="8.2" r="1.3" class="f" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8.5 9 1.6 1.6L13 7.7M8.5 15l1.6 1.6L13 13.7M15 9.5h2.5M15 15.5h2.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
+    <symbol id="i-three" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="14" cy="12" r="1.8"/><circle cx="20" cy="12" r="1.2"/><path d="M8 12h4M15.8 12h3"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><circle cx="4.5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2"/><circle cx="19.5" cy="12" r="2.5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-phases" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18c-3.5-2-3.5-16 0-18Z" class="f" stroke="none"/></symbol>
+    <symbol id="i-cycle" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-14-5.3L4 9"/><path d="M4 4v5h5"/><path d="M4 12a8 8 0 0 0 14 5.3L20 15"/><path d="M20 20v-5h-5"/></symbol>
+    <symbol id="i-eclipse" viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="16" cy="12" r="6" class="f" stroke="none" opacity=".35"/><circle cx="16" cy="12" r="6"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v6L5 19a1.6 1.6 0 0 0 1.4 2.4h11.2A1.6 1.6 0 0 0 19 19l-5.5-10V3"/><path d="M7.7 15h8.6"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" class="f" stroke="none"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" class="f" stroke="none"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"/><path d="M19 17H6.5A2.5 2.5 0 0 0 4 19.5"/></symbol>
+  </defs>
+</svg>
+
+<header id="siteNav">
+  <button class="navBrand" type="button" data-go="beranda" aria-label="Ke Beranda">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#0e1530" stroke="#2a3768" stroke-width="2"/><circle cx="24" cy="24" r="6" fill="#ffbe3b"/><circle cx="37" cy="24" r="3.2" fill="#eef3ff" opacity=".9"/><ellipse cx="24" cy="24" rx="20" ry="7" fill="none" stroke="#5cc8ff" stroke-width="1.4" opacity=".65"/></svg>
+    <span>Moon Phases</span>
+  </button>
+  <nav id="navLinks" aria-label="Menu utama">
+    <button type="button" data-go="beranda"><svg class="ic"><use href="#i-home"/></svg><span>Beranda</span></button>
+    <button type="button" data-go="simulasi"><svg class="ic"><use href="#i-orbit"/></svg><span>Simulasi</span></button>
+    <button type="button" data-go="evaluasi"><svg class="ic"><use href="#i-check"/></svg><span>Evaluasi</span></button>
+    <button type="button" data-go="profil"><svg class="ic"><use href="#i-user"/></svg><span>Profil<span class="xs-hide"> Pengembang</span></span></button>
+  </nav>
+</header>
+
+<!-- ============================ BERANDA ============================ -->
+<main id="pageHome" class="page" hidden>
+  <div class="wrap">
+    <section class="hero">
+      <div class="heroText">
+        <span class="eyebrow">IPAS &middot; Kelas 6 SD &middot; Sistem Matahari&ndash;Bumi&ndash;Bulan</span>
+        <h1>Kenapa bentuk Bulan berubah-ubah?</h1>
+        <p>Belajar fase Bulan dengan cara baru: pelajari materinya, lalu gerakkan sendiri Bulan di simulasi 3D dan lihat bagaimana cahaya Matahari jatuh di permukaannya.</p>
+        <div class="heroBtns">
+          <button class="btn primary" type="button" data-go="simulasi"><svg class="ic"><use href="#i-play"/></svg>Mulai Simulasi</button>
+          <button class="btn" type="button" data-scroll="materi"><svg class="ic"><use href="#i-book"/></svg>Baca Materi</button>
+        </div>
+      </div>
+      <div class="heroArt" aria-hidden="true">
+        <svg viewBox="0 0 360 240">
+          <defs><radialGradient id="hSun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe08a"/><stop offset=".6" stop-color="#ffbe3b"/><stop offset="1" stop-color="#ff9d1f"/></radialGradient>
+          <radialGradient id="hEarth" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#8fe0ff"/><stop offset=".55" stop-color="#2a76c9"/><stop offset="1" stop-color="#0c2b66"/></radialGradient></defs>
+          <circle cx="40" cy="120" r="44" fill="#ffb13b" opacity=".18"/>
+          <circle cx="40" cy="120" r="32" fill="url(#hSun)"/>
+          <path d="M72 120H330" stroke="#ffd36b" stroke-width="1.4" stroke-dasharray="3 6" opacity=".55"/>
+          <ellipse cx="240" cy="120" rx="82" ry="46" fill="none" stroke="#6f8dd6" stroke-width="1.5" stroke-dasharray="4 5"/>
+          <circle cx="240" cy="120" r="24" fill="url(#hEarth)"/>
+          <circle cx="158" cy="120" r="8" fill="#2a3262"/><path d="M158 112a8 8 0 0 0 0 16z" fill="#f4f1e4"/>
+          <circle cx="322" cy="120" r="8" fill="#f4f1e4"/><path d="M322 112a8 8 0 0 1 0 16z" fill="#2a3262"/>
+          <text x="40" y="176" fill="#aab6dc" font-size="12" text-anchor="middle" font-family="sans-serif">Matahari</text>
+          <text x="240" y="170" fill="#aab6dc" font-size="12" text-anchor="middle" font-family="sans-serif">Bumi</text>
+          <text x="158" y="146" fill="#aab6dc" font-size="11" text-anchor="middle" font-family="sans-serif">Bulan Baru</text>
+          <text x="322" y="146" fill="#aab6dc" font-size="11" text-anchor="middle" font-family="sans-serif">Purnama</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><svg class="ic"><use href="#i-target"/></svg>Tujuan Pembelajaran</h2>
+      <p class="lead">Setelah belajar di sini, kamu diharapkan bisa:</p>
+      <ul class="goals">
+        <li><span class="n">1</span>Menjelaskan penyebab terjadinya delapan fase Bulan.</li>
+        <li><span class="n">2</span>Membayangkan posisi Matahari, Bumi, dan Bulan di ruang 3D, bukan hanya gambar datar.</li>
+        <li><span class="n">3</span>Menghubungkan posisi Bulan di orbitnya dengan bagian Bulan yang terkena cahaya Matahari.</li>
+        <li><span class="n">4</span>Menebak fase Bulan ketika posisi Bulan atau sudut pandang pengamat berubah.</li>
+      </ul>
+    </section>
+
+    <section class="block">
+      <h2><svg class="ic"><use href="#i-cycle"/></svg>Alur Belajar</h2>
+      <div class="flow">
+        <button type="button" class="flowStep" data-scroll="materi"><span class="n">1</span><b>Pelajari Materi</b><small>Baca 7 materi di bawah ini.</small></button>
+        <svg class="ic flowArrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <button type="button" class="flowStep" data-go="simulasi"><span class="n">2</span><b>Coba Simulasi 3D</b><small>Gerakkan Bulan dan amati cahayanya.</small></button>
+        <svg class="ic flowArrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <button type="button" class="flowStep" data-go="evaluasi"><span class="n">3</span><b>Kerjakan Evaluasi</b><small>Uji apa yang sudah kamu pahami.</small></button>
+      </div>
+    </section>
+
+    <section class="block" id="materi">
+      <h2><svg class="ic"><use href="#i-book"/></svg>Materi Pembelajaran</h2>
+      <p class="lead">Ada tujuh materi. Tekan <b>Pelajari</b> untuk membaca penjelasan lengkap, atau <b>Buka Simulasi</b> untuk langsung mencobanya.</p>
+      <div class="cards">
+
+        <article class="mcard" id="m1">
+          <div class="mhead"><span class="mic"><svg class="ic"><use href="#i-sun"/></svg></span><span class="mnum">Materi 1</span></div>
+          <h3>Mengenal Matahari, Bumi, dan Bulan</h3>
+          <p class="short">Matahari adalah bintang yang memancarkan cahaya. Bumi adalah planet tempat kita tinggal. Bulan adalah satelit alami yang mengelilingi Bumi.</p>
+          <div class="more" hidden>
+            <ul>
+              <li><b>Matahari</b> adalah bintang di pusat tata surya. Diameternya sekitar 109 kali diameter Bumi. Matahari memberi cahaya dan panas.</li>
+              <li><b>Bumi</b> berputar pada porosnya (rotasi) sekitar 24 jam, sehingga ada siang dan malam. Bumi juga mengelilingi Matahari (revolusi) sekitar 365 hari.</li>
+              <li><b>Bulan</b> lebih kecil dari Bumi (diameternya sekitar seperempat Bumi) dan berjarak sekitar 384.000 km dari Bumi.</li>
+            </ul>
+            <p class="tip">Di simulasi, ukuran dan jarak benda sengaja diubah supaya mudah dilihat. Ukuran aslinya tidak seperti itu.</p>
+          </div>
+          <div class="mbtns">
+            <button class="btn small" type="button" data-more aria-expanded="false"><span>Pelajari</span><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="btn small primary" type="button" data-go="simulasi" data-day="0" data-tab="panduan"><svg class="ic"><use href="#i-play"/></svg>Buka Simulasi</button>
+          </div>
+        </article>
+
+        <article class="mcard" id="m2">
+          <div class="mhead"><span class="mic"><svg class="ic"><use href="#i-line"/></svg></span><span class="mnum">Materi 2</span></div>
+          <h3>Hubungan Posisi Matahari, Bumi, dan Bulan</h3>
+          <p class="short">Bulan terus bergerak mengelilingi Bumi, jadi posisi ketiganya selalu berubah. Posisi inilah yang menentukan fase Bulan.</p>
+          <div class="more" hidden>
+            <ul>
+              <li><b>Bulan Baru:</b> Bulan berada di antara Matahari dan Bumi.</li>
+              <li><b>Purnama:</b> Bumi berada di antara Matahari dan Bulan (hampir segaris).</li>
+              <li><b>Kuartal:</b> Matahari, Bumi, dan Bulan membentuk sudut siku-siku (90&deg;).</li>
+            </ul>
+            <p class="tip">Cobalah dua posisi itu sendiri di simulasi: tombol di bawah membawa Bulan ke posisi Bulan Baru atau Purnama.</p>
+          </div>
+          <div class="mbtns">
+            <button class="btn small" type="button" data-more aria-expanded="false"><span>Pelajari</span><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="btn small primary" type="button" data-go="simulasi" data-day="0" data-tab="panduan">Posisi Bulan Baru</button>
+            <button class="btn small primary" type="button" data-go="simulasi" data-day="14.77" data-tab="panduan">Posisi Purnama</button>
+          </div>
+        </article>
+
+        <article class="mcard" id="m3">
+          <div class="mhead"><span class="mic"><svg class="ic"><use href="#i-moon"/></svg></span><span class="mnum">Materi 3</span></div>
+          <h3>Sumber Cahaya Bulan</h3>
+          <p class="short">Bulan tidak bisa menyala sendiri. Cahaya Bulan sebenarnya adalah sinar Matahari yang dipantulkan permukaan Bulan.</p>
+          <div class="more" hidden>
+            <ul>
+              <li>Matahari adalah <b>sumber cahaya</b>. Bulan hanya <b>memantulkan</b> cahaya itu.</li>
+              <li>Separuh Bulan yang menghadap Matahari selalu terang. Separuh yang lain gelap.</li>
+              <li>Yang berubah adalah <b>seberapa banyak</b> bagian terang itu yang terlihat dari Bumi.</li>
+            </ul>
+            <p class="tip">Nyalakan &ldquo;Arah cahaya&rdquo; di simulasi untuk melihat panah sinar Matahari.</p>
+          </div>
+          <div class="mbtns">
+            <button class="btn small" type="button" data-more aria-expanded="false"><span>Pelajari</span><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="btn small primary" type="button" data-go="simulasi" data-day="7.4" data-tab="panduan"><svg class="ic"><use href="#i-play"/></svg>Buka Simulasi</button>
+          </div>
+        </article>
+
+        <article class="mcard wide" id="m4">
+          <div class="mhead"><span class="mic"><svg class="ic"><use href="#i-phases"/></svg></span><span class="mnum">Materi 4</span></div>
+          <h3>Delapan Fase Bulan</h3>
+          <p class="short">Dalam satu putaran, Bulan melewati delapan fase. Tekan salah satu gambar fase untuk melihatnya di simulasi.</p>
+          <div class="phaseRow" id="homePhases"></div>
+          <div class="more" hidden>
+            <ol>
+              <li><b>Bulan Baru:</b> sisi yang menghadap Bumi gelap.</li>
+              <li><b>Sabit Awal:</b> sabit tipis di sisi kanan.</li>
+              <li><b>Kuartal Awal:</b> separuh terang di sisi kanan.</li>
+              <li><b>Cembung Awal:</b> lebih dari separuh terang.</li>
+              <li><b>Purnama:</b> terang penuh.</li>
+              <li><b>Cembung Akhir:</b> terang mulai berkurang dari sisi kiri.</li>
+              <li><b>Kuartal Akhir:</b> separuh terang di sisi kiri.</li>
+              <li><b>Sabit Akhir:</b> sabit tipis di sisi kiri.</li>
+            </ol>
+            <p class="tip">Bagian terang bertambah dari kanan (Bulan membesar), lalu berkurang dari kiri (Bulan mengecil). Ini untuk pengamat di belahan Bumi utara.</p>
+          </div>
+          <div class="mbtns">
+            <button class="btn small" type="button" data-more aria-expanded="false"><span>Pelajari</span><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="btn small primary" type="button" data-go="simulasi" data-day="0" data-tab="panduan"><svg class="ic"><use href="#i-play"/></svg>Buka Simulasi</button>
+          </div>
+        </article>
+
+        <article class="mcard" id="m5">
+          <div class="mhead"><span class="mic"><svg class="ic"><use href="#i-cycle"/></svg></span><span class="mnum">Materi 5</span></div>
+          <h3>Penyebab Perubahan Fase Bulan</h3>
+          <p class="short">Fase berubah karena Bulan mengelilingi Bumi, sehingga bagian terang yang menghadap Bumi ikut berubah.</p>
+          <div class="more" hidden>
+            <ul>
+              <li>Satu putaran penuh fase Bulan memerlukan sekitar <b>29,5 hari</b>.</li>
+              <li>Fase <u>bukan</u> karena bayangan Bumi, bukan karena awan, dan bukan karena jarak Bulan.</li>
+              <li>Jalur Bulan sedikit miring (sekitar 5&deg;) terhadap jalur Bumi mengelilingi Matahari.</li>
+            </ul>
+            <p class="tip">Geser slider <b>Hari</b> di simulasi dan lihat panel &ldquo;Jarak Dekat Bulan&rdquo; berubah.</p>
+          </div>
+          <div class="mbtns">
+            <button class="btn small" type="button" data-more aria-expanded="false"><span>Pelajari</span><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="btn small primary" type="button" data-go="simulasi" data-day="3.7" data-tab="panduan"><svg class="ic"><use href="#i-play"/></svg>Buka Simulasi</button>
+          </div>
+        </article>
+
+        <article class="mcard" id="m6">
+          <div class="mhead"><span class="mic"><svg class="ic"><use href="#i-eclipse"/></svg></span><span class="mnum">Materi 6</span></div>
+          <h3>Fase Bulan dan Gerhana Bulan</h3>
+          <p class="short">Keduanya berbeda. Fase terjadi setiap bulan, sedangkan gerhana Bulan jarang terjadi.</p>
+          <div class="more" hidden>
+            <div class="compare">
+              <div><h4>Fase Bulan</h4><ul><li>Terjadi terus-menerus tiap bulan.</li><li>Karena posisi Bulan terhadap Matahari berubah.</li><li>Bagian terang yang terlihat berubah-ubah.</li></ul></div>
+              <div><h4>Gerhana Bulan</h4><ul><li>Jarang terjadi.</li><li>Terjadi saat Purnama, ketika Bulan masuk ke bayangan Bumi.</li><li>Matahari, Bumi, dan Bulan hampir tepat segaris.</li></ul></div>
+            </div>
+            <p class="tip">Tidak setiap Purnama ada gerhana karena jalur Bulan miring, jadi Bulan biasanya lewat di atas atau di bawah bayangan Bumi. Bayangan Bumi tidak digambar di simulasi ini.</p>
+          </div>
+          <div class="mbtns">
+            <button class="btn small" type="button" data-more aria-expanded="false"><span>Pelajari</span><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="btn small primary" type="button" data-go="simulasi" data-day="14.77" data-tab="panduan"><svg class="ic"><use href="#i-play"/></svg>Lihat Posisi Purnama</button>
+          </div>
+        </article>
+
+        <article class="mcard wide" id="m7">
+          <div class="mhead"><span class="mic"><svg class="ic"><use href="#i-flask"/></svg></span><span class="mnum">Materi 7</span></div>
+          <h3>Aktivitas Eksplorasi Fase Bulan</h3>
+          <p class="short">Amati sendiri perubahan fase dengan menarik Bulan di simulasi 3D, lalu tulis kesimpulanmu.</p>
+          <div class="more" hidden>
+            <ol class="steps2">
+              <li>Buka <b>Simulasi</b>, lalu tekan <b>Jeda</b> supaya Bulan berhenti.</li>
+              <li>Tarik ikon <b>Bulan</b> sepanjang garis orbitnya.</li>
+              <li>Perhatikan bagian terang di panel <b>Jarak Dekat Bulan</b>. Tebak dulu fasenya, lalu cek namanya.</li>
+              <li>Selesaikan tiga misi di tab <b>Eksplorasi</b>.</li>
+              <li>Tekan <b>Dari Bumi</b> untuk melihat Bulan seperti dari permukaan Bumi, lalu ulangi pengamatanmu.</li>
+              <li>Tulis kesimpulan: kapan Bulan tampak gelap, separuh, dan penuh?</li>
+            </ol>
+          </div>
+          <div class="mbtns">
+            <button class="btn small" type="button" data-more aria-expanded="false"><span>Pelajari</span><svg class="ic"><use href="#i-down"/></svg></button>
+            <button class="btn small primary" type="button" data-go="simulasi" data-day="0" data-tab="eksplorasi"><svg class="ic"><use href="#i-flask"/></svg>Mulai Eksplorasi</button>
+            <button class="btn small" type="button" data-go="evaluasi"><svg class="ic"><use href="#i-check"/></svg>Ke Evaluasi</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div>
+        <h2>Sudah siap menguji pemahamanmu?</h2>
+        <p>Kerjakan kuis delapan soal tentang fase Bulan. Kalau belum yakin, kembali ke materi atau simulasi dulu.</p>
+      </div>
+      <div class="heroBtns">
+        <button class="btn primary" type="button" data-go="evaluasi"><svg class="ic"><use href="#i-check"/></svg>Kerjakan Evaluasi</button>
+        <button class="btn" type="button" data-go="simulasi"><svg class="ic"><use href="#i-orbit"/></svg>Ke Simulasi</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ============================ EVALUASI ============================ -->
+<main id="pageEval" class="page" hidden>
+  <div class="wrap narrow">
+    <section class="pageHead">
+      <span class="eyebrow">Evaluasi</span>
+      <h1>Kuis Fase Bulan</h1>
+      <p>Pilih satu jawaban untuk setiap soal. Setelah menjawab, kamu akan melihat penjelasannya.</p>
+    </section>
+    <section class="quizCard">
+      <div class="quizTop"><span id="quizProg" class="score">Soal 1 dari 8</span><span id="quizScore" class="score">Skor: 0 / 0</span></div>
+      <div class="bar"><i id="quizBar"></i></div>
+      <div id="quizBody"></div>
+      <button id="quizNext" class="btn primary" type="button" style="margin-top:12px" disabled>Pertanyaan berikutnya</button>
+    </section>
+    <section class="block">
+      <h2>Belum yakin dengan jawabanmu?</h2>
+      <div class="heroBtns">
+        <button class="btn" type="button" data-go="beranda" data-scroll="materi"><svg class="ic"><use href="#i-book"/></svg>Baca Materi Lagi</button>
+        <button class="btn" type="button" data-go="simulasi" data-day="0" data-tab="eksplorasi"><svg class="ic"><use href="#i-flask"/></svg>Coba di Simulasi</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ============================ PROFIL ============================ -->
+<main id="pageProfil" class="page" hidden>
+  <div class="wrap narrow">
+    <section class="pageHead">
+      <span class="eyebrow">Profil Pengembang</span>
+      <h1>Tentang Pengembang</h1>
+    </section>
+    <section class="profCard">
+      <img class="potret" src="assets/img/potret.jpg" alt="Potret Muhammad Amiyandi Sabirin" width="150" height="200">
+      <dl class="ident">
+        <div><dt>Nama</dt><dd>Muhammad Amiyandi Sabirin</dd></div>
+        <div><dt>NIM</dt><dd>2510130210006</dd></div>
+        <div><dt>Mata Kuliah</dt><dd>Pemrograman Komputer dan Teknologi</dd></div>
+        <div><dt>Dosen Pengampu</dt><dd>Brezto Asagi Dewantara, S.Pd., M.Pd.</dd></div>
+      </dl>
+    </section>
+    <section class="block">
+      <h2>Tentang Proyek</h2>
+      <p><b>Moon Phases</b> adalah media pembelajaran interaktif tentang sistem Matahari&ndash;Bumi&ndash;Bulan dan fase Bulan untuk mendukung pembelajaran sains (IPAS) siswa kelas 6 SD. Siswa dapat menggerakkan Bulan di simulasi 3D, melihat arah cahaya Matahari, membandingkan sudut pandang dari luar angkasa dan dari Bumi, lalu menguji pemahaman lewat kuis.</p>
+      <p>Proyek ini dibuat agar siswa tidak hanya menghafal gambar fase Bulan yang datar, tetapi dapat membayangkan posisi Bulan di orbitnya dan alasan bentuknya berubah.</p>
+    </section>
+    <section class="block">
+      <h2><svg class="ic"><use href="#i-chip"/></svg>Teknologi yang Digunakan</h2>
+      <div class="tech">
+        <div class="techItem"><b>HTML</b><span>Menyusun struktur halaman, menu, dan konten materi.</span></div>
+        <div class="techItem"><b>CSS</b><span>Mengatur desain, warna, dan tata letak yang responsif.</span></div>
+        <div class="techItem"><b>JavaScript</b><span>Menjalankan logika fase Bulan, perhitungan orbit, interaksi, dan kuis.</span></div>
+        <div class="techItem"><b>Three.js</b><span>Membuat dan menampilkan objek 3D Matahari, Bumi, Bulan, dan garis orbit.</span></div>
+        <div class="techItem"><b>WebGL</b><span>Merender grafis 3D di browser, jika didukung oleh perangkat.</span></div>
+        <div class="techItem"><b>Google Fonts</b><span>Huruf Baloo 2 dan Nunito untuk tampilan yang ramah anak.</span></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+
+<div id="app" hidden>
+  <div id="stage"><canvas id="mainCanvas"></canvas></div>
+  <div id="labels"></div>
+  <div id="tooltip" hidden></div>
+
+  <div id="topbar">
+    <div class="seg glass" role="group" aria-label="Sudut pandang">
+      <button id="viewSpace" type="button" aria-pressed="true">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6" class="f" stroke="none"/></svg>
+        Luar Angkasa
+      </button>
+      <button id="viewEarth" type="button" aria-pressed="false">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M3 18c2-3 5-4 9-4s7 1 9 4"/><circle cx="12" cy="9" r="4"/></svg>
+        Dari Bumi
+      </button>
+    </div>
+    <button id="btnReframe" class="btn glass" type="button" title="Kembalikan kamera ke posisi awal">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 21v-5h5"/></svg>
+      <span>Reset Kamera</span>
+    </button>
+  </div>
+
+  <div id="moonPanel" class="glass">
+    <div class="head">
+      <span class="eyebrow">Jarak Dekat Bulan</span>
+      <button id="moonHelp" class="btn" type="button" title="Apa yang terjadi?" aria-label="Apa yang terjadi?" style="padding:6px 9px;border-radius:50%">
+        <svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 1.8-2.4 3.4"/><circle cx="12" cy="16.8" r=".4" class="f" stroke="none"/></svg>
+      </button>
+    </div>
+    <div id="moonView">
+      <canvas id="moonCanvas"></canvas>
+    </div>
+    <h3 id="phaseName">Bulan Baru</h3>
+    <div class="chips">
+      <span class="chip" id="chipLit"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" class="f" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span id="litPct">0%</span> disinari</span>
+      <span class="chip" id="chipTrend"><svg class="ic" viewBox="0 0 24 24"><path d="M4 16l6-7 4 4 6-9"/><path d="M14 4h6v6"/></svg><span id="trendTxt">Membesar</span></span>
+    </div>
+    <div id="phaseStrip" role="tablist" aria-label="8 fase Bulan"></div>
+    <p id="phaseDesc">Bulan berada di antara Matahari dan Bumi, sisi yang menghadap Bumi gelap.</p>
+    <p class="note">Hari ke-<span id="dayLabel">0</span> dari 29,5 hari (satu bulan sinodis)</p>
+  </div>
+
+  <div id="sideCard" class="glass">
+    <div id="tabs" role="tablist">
+      <button data-tab="panduan" role="tab" aria-selected="true" title="Panduan">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"/><path d="M19 17H6.5A2.5 2.5 0 0 0 4 19.5"/></svg>
+        <span>Panduan</span>
+      </button>
+      <button data-tab="eksplorasi" role="tab" aria-selected="false" title="Eksplorasi">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Eksplorasi</span>
+      </button>
+      <button id="collapseCard" type="button" title="Sembunyikan/Tampilkan" style="flex:0 0 auto;padding:8px">
+        <svg class="ic" viewBox="0 0 24 24" id="collapseIc"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+    </div>
+    <div id="cardBody">
+      <div class="pane" data-pane="panduan">
+        <h2>Kenapa bentuk Bulan berubah-ubah?</h2>
+        <p>Bulan tidak bisa menyala sendiri. Cahaya yang kita lihat dari Bulan sebenarnya adalah <b>pantulan sinar Matahari</b>. Bulan terus bergerak mengelilingi Bumi, jadi bagian Bulan yang kena sinar Matahari dan terlihat dari Bumi juga ikut berubah. Itulah yang disebut fase Bulan.</p>
+        <ol class="steps">
+          <li><span class="n">1</span><span>Geser slider <b>Hari</b> di bawah layar untuk menggerakkan Bulan mengelilingi Bumi.</span></li>
+          <li><span class="n">2</span><span>Lihat panel <b>Jarak Dekat Bulan</b> di kanan atas &mdash; bagian terangnya ikut berubah sesuai posisi Bulan.</span></li>
+          <li><span class="n">3</span><span>Klik dua kali pada Bumi atau Bulan untuk melihat lebih dekat. Coba juga tombol <b>Dari Bumi</b> untuk melihat Bulan seperti saat kita melihatnya langsung dari Bumi.</span></li>
+        </ol>
+        <div class="callout">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="5"/></svg>
+          <p><b>Perlu diingat:</b> fase Bulan <u>bukan</u> disebabkan oleh bayangan Bumi. Bayangan Bumi baru menutupi Bulan saat terjadi gerhana Bulan, dan itu jarang terjadi. Fase Bulan muncul karena posisi Bulan terhadap Matahari selalu berubah saat kita melihatnya dari Bumi.</p>
+        </div>
+        <ul class="facts">
+          <li><b>Satu putaran penuh:</b> sekitar 29,5 hari (dihitung dari satu Bulan Baru ke Bulan Baru berikutnya)</li>
+          <li><b>Jalur Bulan</b> sedikit miring, sekitar 5&deg;, dibanding jalur Bumi mengelilingi Matahari</li>
+        </ul>
+      </div>
+      <div class="pane" data-pane="eksplorasi" hidden>
+        <h2>Aktivitas: Geser Posisi Bulan</h2>
+        <p>Coba tarik langsung ikon Bulan di layar 3D, sepanjang garis orbitnya. Perhatikan apa yang terjadi pada bagian terang Bulan, lalu tulis kesimpulanmu.</p>
+        <div class="misi-nav" id="misiNav">
+          <button data-m="0" aria-selected="true">1</button>
+          <button data-m="1" aria-selected="false">2</button>
+          <button data-m="2" aria-selected="false">3</button>
+        </div>
+        <div id="misiBody"></div>
+        <button class="btn small" type="button" data-go="evaluasi" style="margin-top:10px">Lanjut ke Evaluasi</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="earthHud" class="glass" hidden>
+    <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#102043"/><path d="M6 27c4-6 10-8 18-8s14 2 18 8" stroke="#5cc8ff" stroke-width="2" fill="none"/><circle cx="24" cy="24" r="21" fill="none" stroke="#2a3768" stroke-width="2"/></svg>
+    <p class="t">Beginilah kira-kira Bulan terlihat kalau kamu berdiri di Bumi dan melihat ke langit malam &mdash; sudut pandang yang sama seperti kita melihat Bulan sungguhan.</p>
+  </div>
+
+  <div id="dock" class="glass">
+    <div class="dayrow">
+      <label for="daySlider">Hari ke- <b id="dayBig">0,0</b></label>
+      <div class="sliderwrap">
+        <input id="daySlider" type="range" min="0" max="2953" value="0" step="1" aria-label="Hari dalam siklus Bulan">
+        <div id="ticks"></div>
+      </div>
+    </div>
+    <div class="ctrls">
+      <button id="btnPlay" class="btn primary" type="button">
+        <svg class="ic" viewBox="0 0 24 24" id="playIc"><path d="M7 5v14l11-7z" class="f" stroke="none"/></svg>
+        <span id="playLbl">Mulai</span>
+      </button>
+      <button id="btnReset" class="btn" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/></svg>
+        <span>Ulang</span>
+      </button>
+      <label class="sw"><input id="chkOrbit" type="checkbox" checked> Garis orbit</label>
+      <label class="sw"><input id="chkArrow" type="checkbox" checked> Arah cahaya</label>
+      <label class="sw"><input id="chkLabel" type="checkbox" checked> Label nama</label>
+      <div class="speed">
+        <svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M13 2 4 14h6l-1 8 9-12h-6z" class="f" stroke="none"/></svg>
+        <span>Kecepatan</span>
+        <input id="speedSlider" type="range" min="0" max="10" value="1" step="0.5">
+        <b id="speedLbl">1,0&times;</b>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/math.js"></script>
+<script src="js/app.js"></script>
+<script src="js/router.js"></script>
+<noscript><p style="padding:24px;color:#fff;font:16px sans-serif">Situs ini memerlukan JavaScript agar dapat ditampilkan.</p></noscript>
+</body>
+</html>
